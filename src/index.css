@@ -6,12 +6,16 @@
     font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
     color-scheme: dark;
     background-color: #000000;
+    overflow-x: hidden;
+    max-width: 100vw;
   }
 
   body {
     background-color: #000000;
     color: #e4e4e7;
     overflow-x: hidden;
+    max-width: 100vw;
+    width: 100%;
   }
 }
 

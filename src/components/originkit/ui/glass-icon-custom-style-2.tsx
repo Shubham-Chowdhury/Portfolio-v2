@@ -1046,12 +1046,32 @@ function __OriginkitBase_LiquidGlassCluster(props: Props) {
 
             const f = p.bd.font
             // The px are CSS px; the plate is a device-pixel buffer.
-            const fontPx = numOf(f.fontSize, 96) * dprCur
+            let fontPx = numOf(f.fontSize, 96) * dprCur
             const weight = f.fontWeight ?? 700
             const family = f.fontFamily || "Inter, system-ui, sans-serif"
             const style = f.fontStyle || "normal"
-            const lineH = numOf(f.lineHeight, 1.1) * fontPx
             const tracking = numOf(f.letterSpacing, 0) * dprCur
+            const lines = String(p.bd.text ?? "").split("\n")
+
+            // Auto-scale font so text never cuts off on mobile screens
+            ctx2d.font = `${style} ${weight} ${fontPx}px ${family}`
+            const anyCtx = ctx2d as CanvasRenderingContext2D & { letterSpacing?: string }
+            if ("letterSpacing" in anyCtx) anyCtx.letterSpacing = `${tracking}px`
+
+            const maxAllowedWidth = w * 0.84
+            let maxLineWidth = 0
+            for (let i = 0; i < lines.length; i++) {
+                const measure = ctx2d.measureText(lines[i])
+                if (measure.width > maxLineWidth) maxLineWidth = measure.width
+            }
+            if (maxLineWidth > maxAllowedWidth && maxLineWidth > 0) {
+                const scaleRatio = maxAllowedWidth / maxLineWidth
+                fontPx = Math.floor(fontPx * scaleRatio)
+                ctx2d.font = `${style} ${weight} ${fontPx}px ${family}`
+                if ("letterSpacing" in anyCtx) anyCtx.letterSpacing = `${tracking * scaleRatio}px`
+            }
+
+            const lineH = numOf(f.lineHeight, 1.1) * fontPx
 
             ctx2d.clearRect(0, 0, w, h)
             // the ground the glass refracts. Same colour as the host's CSS
@@ -1059,16 +1079,10 @@ function __OriginkitBase_LiquidGlassCluster(props: Props) {
             // carrying alpha stays honest and the glass reads clear again.
             ctx2d.fillStyle = p.background
             ctx2d.fillRect(0, 0, w, h)
-            ctx2d.font = `${style} ${weight} ${fontPx}px ${family}`
             ctx2d.textAlign = "center"
             ctx2d.textBaseline = "middle"
             ctx2d.fillStyle = p.bd.textColor || "#FFFFFF"
-            // letterSpacing is not on every 2D context yet — set it when it is,
-            // and fall through to normal tracking when it is not
-            const anyCtx = ctx2d as CanvasRenderingContext2D & { letterSpacing?: string }
-            if ("letterSpacing" in anyCtx) anyCtx.letterSpacing = `${tracking}px`
 
-            const lines = String(p.bd.text ?? "").split("\n")
             const top = h / 2 - ((lines.length - 1) * lineH) / 2
             for (let i = 0; i < lines.length; i++) {
                 ctx2d.fillText(lines[i], w / 2, top + i * lineH)
@@ -1147,7 +1161,8 @@ function __OriginkitBase_LiquidGlassCluster(props: Props) {
 
         /* ---- sizing: measure the canvas, never the injected props ---- */
         function resize() {
-            const dpr = Math.min(window.devicePixelRatio || 1, 2)
+            const isMobile = typeof window !== "undefined" && window.innerWidth < 768
+            const dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2)
             dprCur = dpr
             const cw = canvas.clientWidth || host.clientWidth || 1
             const ch = canvas.clientHeight || host.clientHeight || 1
@@ -1267,9 +1282,12 @@ function __OriginkitBase_LiquidGlassCluster(props: Props) {
             const rot = rotYX(yaw, pitch)
             const rotT = transpose3(rot)
 
+            const screenAspect = vw / vh
             const camDist = CAM_DIST
             const halfFrame = camDist * Math.tan(FOV / 2)
-            const targetHalf = Math.max(0.02, p.size / 100) * halfFrame
+            // On portrait screens (screenAspect < 1), scale object relative to viewport width to prevent horizontal overflow
+            const fitFrame = screenAspect < 1 ? halfFrame * screenAspect : halfFrame
+            const targetHalf = Math.max(0.02, p.size / 100) * fitFrame
 
             /* --- per-shape object-space geometry --- */
             const nativeDepth = Math.max(0, p.depth / 100) // the source's extrudeDepth
@@ -1310,7 +1328,6 @@ function __OriginkitBase_LiquidGlassCluster(props: Props) {
             const floatY = Math.sin(elapsed * 2) * IDLE_FLOAT
 
             /* --- plate fit (cover) --- */
-            const screenAspect = vw / vh
             const fitX = screenAspect > plateAspect ? 1 : screenAspect / plateAspect
             const fitY = screenAspect > plateAspect ? plateAspect / screenAspect : 1
             const hasPlate = plateReady && p.bd.type !== "None" ? 1 : 0
@@ -1408,7 +1425,7 @@ function __OriginkitBase_LiquidGlassCluster(props: Props) {
                 height: "100%",
                 overflow: "hidden",
                 background,
-                touchAction: "none",
+                touchAction: "pan-y",
                 ...style,
             }}
         >
