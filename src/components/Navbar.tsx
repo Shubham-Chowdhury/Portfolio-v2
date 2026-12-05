@@ -43,16 +43,16 @@ export const Navbar: React.FC = () => {
 
     const observer = new IntersectionObserver(
       ([entry]) => {
-        // When hero is fully visible at top of page (> 85% visible), hide central nav
-        // When hero begins leaving viewport, smoothly reveal central nav
-        if (entry.isIntersecting && entry.intersectionRatio > 0.85) {
+        // Hide navbar while hero section is still in view (> 10% visible)
+        // Reveal navbar once the user has scrolled past the hero section
+        if (entry.isIntersecting && entry.intersectionRatio > 0.1) {
           setShowCentralNav(false);
         } else {
           setShowCentralNav(true);
         }
       },
       {
-        threshold: [0, 0.25, 0.5, 0.75, 0.85, 1.0],
+        threshold: [0, 0.1],
       }
     );
 
@@ -63,8 +63,8 @@ export const Navbar: React.FC = () => {
   return (
     <header
       className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
-        scrolled
-          ? 'bg-black/80 backdrop-blur-xl border-b border-zinc-800/60 py-3 shadow-2xl shadow-black/80'
+        scrolled && showCentralNav
+          ? 'bg-black/80 backdrop-blur-xl py-3 shadow-2xl shadow-black/80'
           : 'bg-transparent py-5'
       }`}
     >
@@ -73,7 +73,11 @@ export const Navbar: React.FC = () => {
           {/* Logo */}
           <a
             href="#"
-            className="group flex items-center gap-2 focus:outline-none"
+            className={`group flex items-center gap-2 focus:outline-none transition-all duration-300 ease-out transform ${
+              showCentralNav
+                ? 'opacity-100 translate-y-0 pointer-events-auto'
+                : 'opacity-0 -translate-y-3 pointer-events-none'
+            }`}
             aria-label="Shubham Chowdhury Portfolio Home"
           >
             <div className="w-10 h-10 rounded-lg bg-zinc-900 border border-zinc-700/80 flex items-center justify-center font-display font-bold text-white tracking-tighter group-hover:border-white transition-colors">
@@ -109,7 +113,11 @@ export const Navbar: React.FC = () => {
           <div className="flex items-center gap-3">
             <a
               href="#contact"
-              className="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-black bg-white hover:bg-zinc-200 transition-all rounded-md shadow-sm active:scale-95"
+              className={`hidden sm:inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-black bg-white hover:bg-zinc-200 transition-all duration-300 ease-out transform rounded-md shadow-sm active:scale-95 ${
+                showCentralNav
+                  ? 'opacity-100 translate-y-0 pointer-events-auto'
+                  : 'opacity-0 -translate-y-3 pointer-events-none'
+              }`}
             >
               Get In Touch
               <ArrowUpRight className="w-3.5 h-3.5" />
